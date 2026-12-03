@@ -1,0 +1,8 @@
+{
+  "name": "RLA Hostel Ledger",
+  "description": "Monthly expense tracker in Indian Rupees (₹) for Ram Lal Anand College, University of Delhi hostel students, featuring Google login, Firestore sync, category breakdowns, and spending charts.",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}

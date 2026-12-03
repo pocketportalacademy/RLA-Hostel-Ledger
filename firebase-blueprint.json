@@ -1,0 +1,121 @@
+{
+  "entities": {
+    "Expense": {
+      "title": "Expense",
+      "description": "A single expense entry logged by an authenticated student.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Firebase Auth UID of the student who owns the expense",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "date": {
+          "type": "string",
+          "format": "date",
+          "description": "Expense date in YYYY-MM-DD format",
+          "minLength": 10,
+          "maxLength": 10,
+          "pattern": "^[0-9]{4}-(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])$"
+        },
+        "monthKey": {
+          "type": "string",
+          "description": "Month grouping key in YYYY-MM format derived from date",
+          "minLength": 7,
+          "maxLength": 7,
+          "pattern": "^[0-9]{4}-(0[1-9]|1[0-2])$"
+        },
+        "category": {
+          "type": "string",
+          "description": "Expense category",
+          "enum": ["Food", "Hostel", "Books", "Entertainment", "Others"],
+          "minLength": 4,
+          "maxLength": 13
+        },
+        "amount": {
+          "type": "number",
+          "description": "Expense amount in Indian Rupees (INR)"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the expense was created"
+        }
+      },
+      "required": ["userId", "date", "monthKey", "category", "amount", "createdAt"]
+    },
+    "AppUser": {
+      "title": "AppUser",
+      "description": "Authenticated Google user profile and usage timestamps visible to the user and app admin.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Firebase Auth UID of the user",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "displayName": {
+          "type": "string",
+          "description": "User display name from Google sign-in",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "description": "Verified Google email address",
+          "minLength": 3,
+          "maxLength": 254,
+          "pattern": "^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$"
+        },
+        "photoURL": {
+          "type": "string",
+          "description": "Google profile photo URL or empty string",
+          "minLength": 0,
+          "maxLength": 512
+        },
+        "expenseCount": {
+          "type": "integer",
+          "description": "Total number of expenses currently logged by this user"
+        },
+        "firstSeenAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of the user's first sign-in"
+        },
+        "lastActiveAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of the user's most recent activity"
+        }
+      },
+      "required": [
+        "userId",
+        "displayName",
+        "email",
+        "photoURL",
+        "expenseCount",
+        "firstSeenAt",
+        "lastActiveAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/expenses/{expenseId}": {
+      "schema": {
+        "$ref": "#/entities/Expense"
+      },
+      "description": "Student hostel expenses scoped by userId"
+    },
+    "/appUsers/{userId}": {
+      "schema": {
+        "$ref": "#/entities/AppUser"
+      },
+      "description": "Registered app users and activity timestamps for admin visibility"
+    }
+  }
+}

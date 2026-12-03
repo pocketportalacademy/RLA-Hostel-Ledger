@@ -1,0 +1,121 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isEmailVerified() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isAdmin() {
+      return isEmailVerified() && request.auth.token.email == 'sammohanty141@gmail.com';
+    }
+
+    function isValidExpense(data) {
+      return data.keys().hasAll(['userId', 'date', 'monthKey', 'category', 'amount', 'createdAt']) &&
+        data.keys().hasOnly(['userId', 'date', 'monthKey', 'category', 'amount', 'createdAt']) &&
+        data.userId is string &&
+        data.userId.size() >= 1 &&
+        data.userId.size() <= 128 &&
+        data.userId.matches('^[a-zA-Z0-9_\\-]+$') &&
+        data.userId == request.auth.uid &&
+        data.date is string &&
+        data.date.size() == 10 &&
+        data.date.matches('^[0-9]{4}-(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])$') &&
+        data.monthKey is string &&
+        data.monthKey.size() == 7 &&
+        data.monthKey.matches('^[0-9]{4}-(0[1-9]|1[0-2])$') &&
+        data.date[0:7] == data.monthKey &&
+        data.category is string &&
+        data.category.size() >= 4 &&
+        data.category.size() <= 13 &&
+        data.category in ['Food', 'Hostel', 'Books', 'Entertainment', 'Others'] &&
+        (data.amount is int || data.amount is float) &&
+        data.amount > 0 &&
+        data.amount <= 10000000 &&
+        data.createdAt is timestamp;
+    }
+
+    function isValidAppUser(data) {
+      return data.keys().hasAll(['userId', 'displayName', 'email', 'photoURL', 'expenseCount', 'firstSeenAt', 'lastActiveAt']) &&
+        data.keys().hasOnly(['userId', 'displayName', 'email', 'photoURL', 'expenseCount', 'firstSeenAt', 'lastActiveAt']) &&
+        data.userId is string &&
+        data.userId.size() >= 1 &&
+        data.userId.size() <= 128 &&
+        data.userId.matches('^[a-zA-Z0-9_\\-]+$') &&
+        data.userId == request.auth.uid &&
+        data.displayName is string &&
+        data.displayName.size() >= 1 &&
+        data.displayName.size() <= 120 &&
+        data.email is string &&
+        data.email.size() >= 3 &&
+        data.email.size() <= 254 &&
+        data.email.matches('^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$') &&
+        data.email == request.auth.token.email &&
+        data.photoURL is string &&
+        data.photoURL.size() <= 512 &&
+        data.expenseCount is int &&
+        data.expenseCount >= 0 &&
+        data.expenseCount <= 1000000 &&
+        data.firstSeenAt is timestamp &&
+        data.lastActiveAt is timestamp;
+    }
+
+    match /expenses/{expenseId} {
+      allow get: if isEmailVerified() && isValidId(expenseId) && existing().userId == request.auth.uid;
+      allow list: if isEmailVerified() && resource.data.userId == request.auth.uid;
+      allow create: if isEmailVerified() &&
+        isValidId(expenseId) &&
+        isValidExpense(incoming()) &&
+        incoming().createdAt == request.time;
+      allow update: if isEmailVerified() &&
+        isValidId(expenseId) &&
+        isValidExpense(incoming()) &&
+        existing().userId == request.auth.uid &&
+        incoming().userId == existing().userId &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['date', 'monthKey', 'category', 'amount']);
+      allow delete: if isEmailVerified() &&
+        isValidId(expenseId) &&
+        existing().userId == request.auth.uid;
+    }
+
+    match /appUsers/{userId} {
+      allow get: if isEmailVerified() && isValidId(userId) && (userId == request.auth.uid || isAdmin());
+      allow list: if isAdmin();
+      allow create: if isEmailVerified() &&
+        isValidId(userId) &&
+        userId == request.auth.uid &&
+        isValidAppUser(incoming()) &&
+        incoming().firstSeenAt == request.time &&
+        incoming().lastActiveAt == request.time;
+      allow update: if isEmailVerified() &&
+        isValidId(userId) &&
+        userId == request.auth.uid &&
+        isValidAppUser(incoming()) &&
+        incoming().userId == existing().userId &&
+        incoming().firstSeenAt == existing().firstSeenAt &&
+        incoming().lastActiveAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'email', 'photoURL', 'lastActiveAt', 'expenseCount']);
+      allow delete: if false;
+    }
+  }
+}
